@@ -1,0 +1,74 @@
+default_config:
+sensor:
+  - platform: serial
+    serial_port: /dev/serial/by-id/usb-1a86_USB2.0-Serial-if00-port0
+    baudrate: 9600
+template:
+  - sensor:
+      - name: "Serial Gateway Monitor"
+        unique_id: "processedmonitor"
+        # Binds this monitor entity directly to your working serial data stream
+        state: "{{ states('sensor.serial_sensor') }}"
+        attributes:
+          temperature: >
+            {% set raw = states('sensor.serial_sensor') %}
+            {{ raw.split(',')[1] if raw and ',' in raw and raw.split(',') | length >= 5 else 'unavailable' }}
+          pressure: >
+            {% set raw = states('sensor.serial_sensor') %}
+            {{ raw.split(',')[2] if raw and ',' in raw and raw.split(',') | length >= 5 else 'unavailable' }}
+          geigercounter: >
+            {% set raw = states('sensor.serial_sensor') %}
+            {{ raw.split(',')[3] if raw and ',' in raw and raw.split(',') | length >= 5 else 'unavailable' }}
+          geigerperminute: >
+            {% set raw = states('sensor.serial_sensor') %}
+            {{ raw.split(',')[4] if raw and ',' in raw and raw.split(',') | length >= 5 else 'unavailable' }}
+
+      - name: "Temperature"
+        unique_id: "serial_temperature"
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+        state: >
+          {% set raw = states('sensor.serial_sensor') %}
+          {% if raw and ',' in raw and raw.split(',') | length >= 5 %}
+            {{ raw.split(',')[1] | float(default=0) }}
+          {% else %}
+            {{ this.state if this.state is defined and is_number(this.state) else 'unavailable' }}
+          {% endif %}
+
+      - name: "Pressure"
+        unique_id: "serial_pressure"
+        unit_of_measurement: "hPa"
+        device_class: atmospheric_pressure
+        state_class: measurement
+        state: >
+          {% set raw = states('sensor.serial_sensor') %}
+          {% if raw and ',' in raw and raw.split(',') | length >= 5 %}
+            {{ raw.split(',')[2] | float(default=0) }}
+          {% else %}
+            {{ this.state if this.state is defined and is_number(this.state) else 'unavailable' }}
+          {% endif %}
+
+      - name: "Geiger total count"
+        unique_id: "serial_geiger_total_count"
+        unit_of_measurement: "counts"
+        state_class: measurement
+        state: >
+          {% set raw = states('sensor.serial_sensor') %}
+          {% if raw and ',' in raw and raw.split(',') | length >= 5 %}
+            {{ raw.split(',')[3] | int(default=0) }}
+          {% else %}
+            {{ this.state if this.state is defined and is_number(this.state) else 'unavailable' }}
+          {% endif %}
+
+      - name: "Geiger counts / minute"
+        unique_id: "serial_geiger_count_per_minute"
+        unit_of_measurement: "counts/m"
+        state_class: measurement
+        state: >
+          {% set raw = states('sensor.serial_sensor') %}
+          {% if raw and ',' in raw and raw.split(',') | length >= 5 %}
+            {{ raw.split(',')[4] | int(default=0) }}
+          {% else %}
+            {{ this.state if this.state is defined and is_number(this.state) else 'unavailable' }}
+          {% endif %}
